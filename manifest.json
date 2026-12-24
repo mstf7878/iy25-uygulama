@@ -1,0 +1,17 @@
+{
+  "name": "İY 2.5 Üst Oran Eşleştirici",
+  "short_name": "İY 2.5 Oran",
+  "description": "Tüm bültendeki İY 2.5 Üst oranlarını kendi oranlarınla tek tuşla eşleştir.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

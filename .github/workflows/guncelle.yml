@@ -1,0 +1,47 @@
+name: Bülten Verisini Güncelle
+
+on:
+  schedule:
+    # Her 30 dakikada bir site verisini (data.json) otomatik yeniler
+    - cron: '*/30 * * * *'
+    # Cumartesi 14:30 UTC (17:30 TSİ) uyanıp tam 17:57:00 TSİ'de taze çeker
+    - cron: '30 14 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-json:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Dosyaları al
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Canlı veriyi çek
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHEDULE" = "30 14 * * 6" ]; then
+            python3 update_data.py --wait-until 17:57
+          else
+            python3 update_data.py
+          fi
+
+      - name: data.json dosyasını kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok."
+          else
+            git commit -m "Otomatik güncelleme: data.json"
+            git push
+          fi

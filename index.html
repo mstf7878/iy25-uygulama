@@ -20,13 +20,14 @@
       --primary: #16a34a;
       --primary-hover: #15803d;
       --primary-text: #ffffff;
-      --accent: #0f172a;
       --success: #15803d;
       --success-bg: #f0fdf4;
       --success-border: #86efac;
       --warn: #b45309;
       --warn-bg: #fffbeb;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -39,13 +40,14 @@
         --primary: #22c55e;
         --primary-hover: #16a34a;
         --primary-text: #052e16;
-        --accent: #e2e8f0;
         --success: #4ade80;
         --success-bg: rgba(34, 197, 94, 0.12);
         --success-border: rgba(74, 222, 128, 0.55);
         --warn: #fbbf24;
         --warn-bg: rgba(251, 191, 36, 0.12);
-        --shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        --error: #f87171;
+        --error-bg: rgba(248, 113, 113, 0.12);
+        --shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
       }
     }
     * { box-sizing: border-box; }
@@ -57,10 +59,91 @@
       -webkit-font-smoothing: antialiased;
       line-height: 1.4;
     }
-    .container {
-      max-width: 820px;
+    .hidden { display: none !important; }
+    button, select, input { font: inherit; color: inherit; }
+
+    /* Login View */
+    .login-wrap {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .login-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--primary);
+      color: var(--primary-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
       margin: 0 auto;
-      padding: 16px 14px 40px;
+    }
+    .login-head { text-align: center; }
+    .login-head h1 { margin: 0; font-size: 20px; font-weight: 800; }
+    .login-head p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .login-form { display: flex; flex-direction: column; gap: 12px; }
+    .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .pwd-wrap { position: relative; display: flex; align-items: center; }
+    .pwd-wrap input { width: 100%; padding-right: 44px; }
+    .pwd-toggle {
+      position: absolute;
+      right: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .login-err {
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--error);
+      background: var(--error-bg);
+      border: 1px solid rgba(220, 38, 38, 0.25);
+    }
+    .login-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Main App */
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px 14px 44px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -74,7 +157,7 @@
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
-    h1 {
+    h1.app-title {
       margin: 0;
       font-size: 20px;
       font-weight: 800;
@@ -90,10 +173,6 @@
       font-variant-numeric: tabular-nums;
     }
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    button, select, input {
-      font: inherit;
-      color: inherit;
-    }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -107,12 +186,12 @@
       background: var(--card-muted);
       color: var(--text);
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease;
-      text-decoration: none;
+      transition: opacity 0.15s ease, transform 0.1s ease;
       white-space: nowrap;
     }
     .btn:hover { opacity: 0.88; }
     .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-sm { padding: 6px 10px; border-radius: 9px; font-size: 12px; }
     .btn-primary {
       background: var(--primary);
@@ -178,11 +257,7 @@
       font-weight: 700;
     }
     .chip .chip-del { padding: 6px 10px 6px 4px; font-size: 12px; opacity: 0.85; }
-    .input-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .input-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .input {
       flex: 1 1 200px;
       min-width: 0;
@@ -192,13 +267,44 @@
       background: var(--bg);
       font-size: 14px;
     }
-    .input:focus, select:focus {
-      outline: 2px solid var(--primary);
-      outline-offset: 0;
+    .input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0; }
+
+    /* Day pills strip */
+    .day-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
     }
+    .day-pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .day-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+      font-weight: 700;
+    }
+
     .filters {
       padding-top: 12px;
       border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .filter-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -215,7 +321,7 @@
     }
     .search-input {
       width: 100%;
-      max-width: 220px;
+      max-width: 230px;
       padding: 7px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -224,13 +330,9 @@
     }
     @media (max-width: 600px) {
       .search-input { max-width: 100%; }
-      .btn-primary { width: 100%; }
+      .input-row .btn-primary { width: 100%; }
     }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .kpi {
       background: var(--card);
       border: 1px solid var(--border);
@@ -261,10 +363,7 @@
       color: var(--muted);
       cursor: pointer;
     }
-    .tab.active {
-      background: var(--primary);
-      color: var(--primary-text);
-    }
+    .tab.active { background: var(--primary); color: var(--primary-text); }
     .banner {
       display: none;
       padding: 10px 12px;
@@ -289,24 +388,10 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
     }
-    .match-card.hit {
-      border-color: var(--success-border);
-      background: var(--success-bg);
-    }
+    .match-card.hit { border-color: var(--success-border); background: var(--success-bg); }
     .match-left { min-width: 0; flex: 1; }
-    .teams {
-      font-size: 14px;
-      font-weight: 700;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 3px;
-      font-variant-numeric: tabular-nums;
-    }
+    .teams { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
     .badge {
       display: inline-block;
       margin-top: 6px;
@@ -319,10 +404,7 @@
       background: var(--card);
       color: var(--muted);
     }
-    .badge.hit {
-      color: var(--success);
-      border-color: var(--success-border);
-    }
+    .badge.hit { color: var(--success); border-color: var(--success-border); }
     .match-right { text-align: right; flex-shrink: 0; }
     .odd-box {
       display: inline-block;
@@ -334,11 +416,7 @@
       border: 1px solid var(--border);
       background: var(--card-muted);
     }
-    .match-card.hit .odd-box {
-      border-color: var(--success-border);
-      background: var(--card);
-      color: var(--success);
-    }
+    .match-card.hit .odd-box { border-color: var(--success-border); background: var(--card); color: var(--success); }
     .odd-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .empty {
       padding: 24px 16px;
@@ -359,14 +437,46 @@
   </style>
 </head>
 <body>
-  <div class="container">
+
+  <!-- SECURE LOGIN SCREEN -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">🔒</div>
+      <div class="login-head">
+        <h1>İY 2.5 Üst Takip</h1>
+        <p>Kişisel giriş ekranı — veriler AES-256-GCM ile şifrelidir.</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div>
+          <label for="pwdInput" class="field-label">Şifre</label>
+          <div class="pwd-wrap">
+            <input id="pwdInput" class="input" type="password" autocomplete="current-password" placeholder="Şifreni gir" required />
+            <button type="button" id="togglePwdBtn" class="pwd-toggle">Göster</button>
+          </div>
+        </div>
+        <label class="check-row">
+          <input id="rememberChk" type="checkbox" checked />
+          <span>Bu cihazda beni hatırla</span>
+        </label>
+        <div id="loginError" class="login-err hidden"></div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;">Giriş Yap</button>
+      </form>
+      <div class="login-note">
+        Şifre olmadan maç verileri kesinlikle okunamaz.
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP (ONLY VISIBLE AFTER DECRYPTION) -->
+  <div id="appView" class="container hidden">
     <header>
       <div>
-        <h1><span>⚽</span><span>İY 2.5 Üst Oran Eşleştirici</span></h1>
-        <p id="snapshotInfo" class="subtitle">Güncel bülten yükleniyor...</p>
+        <h1 class="app-title"><span>⚽</span><span>İY 2.5 Üst Oran Eşleştirici</span></h1>
+        <p id="snapshotInfo" class="subtitle"></p>
       </div>
       <div class="btn-row">
         <button type="button" id="refreshBtn" class="btn btn-sm">↻ Verileri Yenile</button>
+        <button type="button" id="logoutBtn" class="btn btn-sm btn-ghost">Çıkış</button>
       </div>
     </header>
 
@@ -377,8 +487,7 @@
           <p class="card-desc">Eklediğin oranlar bu cihazda kayıtlı kalır. Etikete dokunup açıp kapatabilirsin.</p>
         </div>
         <div class="btn-row">
-          <button type="button" id="presetDefault" class="btn btn-sm">Varsayılan (4 Oran)</button>
-          <button type="button" id="presetTest" class="btn btn-sm">5.45 Test</button>
+          <button type="button" id="presetDefault" class="btn btn-sm hidden">Kayıtlı Oranlarım</button>
           <button type="button" id="presetClear" class="btn btn-sm btn-ghost">Temizle</button>
         </div>
       </div>
@@ -387,26 +496,28 @@
 
       <div class="input-row">
         <input id="oddInput" class="input" type="text" inputmode="decimal"
-               placeholder="Oran ekle veya yapıştır (ör. 5.45 veya 6.06 ⭐ 8.75)" />
+               placeholder="Oran ekle veya yapıştır (ör. 6.06 ⭐ 8.75 ⭐ 5.75 ⭐ 3.22)" />
         <button type="button" id="addOddBtn" class="btn">+ Oran Ekle</button>
         <button type="button" id="matchBtn" class="btn btn-primary">Maçları Eşleştir</button>
       </div>
 
       <div class="filters">
-        <div class="filter-group">
-          <select id="dateFilter" aria-label="Tarih filtresi">
-            <option value="">Tüm Günler</option>
-          </select>
-          <select id="timeFilter" aria-label="Saat filtresi">
-            <option value="">Tüm Saatler</option>
-          </select>
-          <select id="toleranceFilter" aria-label="Eşleşme hassasiyeti">
-            <option value="0">Birebir Aynı</option>
-            <option value="0.05">± 0.05 Tolerans</option>
-            <option value="0.10">± 0.10 Tolerans</option>
-          </select>
+        <!-- Quick Day Buttons (Every Day Selectable) -->
+        <div id="dayPills" class="day-pills" aria-label="Gün seçimi"></div>
+
+        <div class="filter-row">
+          <div class="filter-group">
+            <select id="timeFilter" aria-label="Saat filtresi">
+              <option value="">Tüm Saatler</option>
+            </select>
+            <select id="toleranceFilter" aria-label="Eşleşme hassasiyeti">
+              <option value="0">Birebir Aynı</option>
+              <option value="0.05">± 0.05 Tolerans</option>
+              <option value="0.10">± 0.10 Tolerans</option>
+            </select>
+          </div>
+          <input id="searchInput" class="search-input" type="search" placeholder="Takım veya lig ara..." />
         </div>
-        <input id="searchInput" class="search-input" type="search" placeholder="Takım veya lig ara..." />
       </div>
     </section>
 
@@ -440,33 +551,95 @@
 
     <footer>
       <strong>Bilgi:</strong> Standart <strong>Maçkolik / Nesine / İddaa</strong> İY 2.5 Üst oranları kullanılır (Kral Oran hariç).
-      Maç listesi her <strong>30 dakikada bir</strong> ve <strong>Cumartesi 17:57 TSİ</strong>'de otomatik güncellenir.
-      Telefon veya tablette <strong>Paylaş → Ana Ekrana Ekle</strong> diyerek uygulama gibi kullanabilirsin.
+      Tüm günler ve saatler her <strong>30 dakikada bir</strong> şifreli olarak otomatik güncellenir.
     </footer>
   </div>
 
   <script>
-    const DEFAULT_ODDS = [6.06, 8.75, 5.75, 3.22];
-    const STORAGE_KEY = "iy25_app_odds_v1";
+    const ODDS_STORAGE_KEY = "iy25_app_odds_v2";
+    const PWD_LOCAL_KEY = "iy25_saved_pwd_v1";
+    const PWD_SESSION_KEY = "iy25_session_pwd_v1";
 
-    let appData = { fetched_at: "", total_football: 0, open_count: 0, matches: [] };
+    let activePassword = "";
+    let appData = { fetched_at: "", total_football: 0, open_count: 0, default_odds: [], matches: [] };
     let oddsList = [];
+    let selectedDate = "";
     let currentTab = "matched";
     let lastMatched = [];
 
-    function loadOdds() {
+    // --- Crypto helpers (AES-256-GCM + PBKDF2-SHA256) ---
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function decryptEnvelope(env, password) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      const aesKey = await crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: b64ToBytes(env.salt),
+          iterations: env.iter || 200000,
+          hash: "SHA-256",
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(env.iv) },
+        aesKey,
+        b64ToBytes(env.ct)
+      );
+      const text = new TextDecoder().decode(plainBuf);
+      return JSON.parse(text);
+    }
+
+    async function fetchAndDecrypt(password) {
+      const res = await fetch(`./data.enc.json?t=${Date.now()}`, { cache: "no-store" });
+      if (res.status === 404) {
+        const err = new Error("NOT_READY");
+        err.code = "NOT_READY";
+        throw err;
+      }
+      if (!res.ok) throw new Error(`HTTP_${res.status}`);
+      const env = await res.json();
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        return await decryptEnvelope(env, password);
+      } catch (_) {
+        const err = new Error("BAD_PASSWORD");
+        err.code = "BAD_PASSWORD";
+        throw err;
+      }
+    }
+
+    // --- Odds storage & parsing ---
+    function loadOdds(defaultFromData) {
+      try {
+        const saved = localStorage.getItem(ODDS_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed) && parsed.length) return parsed;
         }
       } catch (_) {}
-      return DEFAULT_ODDS.map(v => ({ value: v, active: true }));
+      if (Array.isArray(defaultFromData) && defaultFromData.length) {
+        return defaultFromData.map(v => ({ value: Number(Number(v).toFixed(2)), active: true }));
+      }
+      return [];
     }
 
     function saveOdds() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(oddsList)); } catch (_) {}
+      try { localStorage.setItem(ODDS_STORAGE_KEY, JSON.stringify(oddsList)); } catch (_) {}
     }
 
     function parseOdds(text) {
@@ -491,35 +664,63 @@
       return ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"][day];
     }
 
-    function populateFilters() {
-      const dateSel = document.getElementById("dateFilter");
-      const timeSel = document.getElementById("timeFilter");
-      const prevDate = dateSel.value;
-      const prevTime = timeSel.value;
-
-      dateSel.innerHTML = `<option value="">Tüm Günler</option>`;
-      [...new Set(appData.matches.map(m => m.d))].forEach(d => {
-        const opt = document.createElement("option");
-        opt.value = d;
-        opt.textContent = d.slice(0, 5) + " (" + getDayName(d) + ")";
-        dateSel.appendChild(opt);
-      });
-      if ([...dateSel.options].some(o => o.value === prevDate)) dateSel.value = prevDate;
-
-      timeSel.innerHTML = `<option value="">Tüm Saatler</option>`;
-      [...new Set(appData.matches.map(m => m.t))].sort().forEach(t => {
-        const opt = document.createElement("option");
-        opt.value = t;
-        opt.textContent = t + " TSİ";
-        timeSel.appendChild(opt);
-      });
-      if ([...timeSel.options].some(o => o.value === prevTime)) timeSel.value = prevTime;
-    }
-
     function showBanner(msg, ok = true) {
       const el = document.getElementById("statusMsg");
       el.textContent = msg;
       el.className = "banner show " + (ok ? "ok" : "warn");
+    }
+
+    function renderDayPills() {
+      const wrap = document.getElementById("dayPills");
+      wrap.innerHTML = "";
+
+      const counts = {};
+      appData.matches.forEach(m => { counts[m.d] = (counts[m.d] || 0) + 1; });
+      const dates = Object.keys(counts);
+
+      if (selectedDate && !dates.includes(selectedDate)) selectedDate = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "day-pill" + (selectedDate === "" ? " active" : "");
+      allBtn.textContent = `Tüm Günler (${appData.matches.length})`;
+      allBtn.onclick = () => {
+        selectedDate = "";
+        renderDayPills();
+        populateTimeFilter();
+        runMatch(false);
+      };
+      wrap.appendChild(allBtn);
+
+      dates.forEach(d => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-pill" + (selectedDate === d ? " active" : "");
+        btn.textContent = `${d.slice(0, 5)} ${getDayName(d)} (${counts[d]})`;
+        btn.onclick = () => {
+          selectedDate = d;
+          renderDayPills();
+          populateTimeFilter();
+          runMatch(false);
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function populateTimeFilter() {
+      const timeSel = document.getElementById("timeFilter");
+      const prevTime = timeSel.value;
+      const base = selectedDate ? appData.matches.filter(m => m.d === selectedDate) : appData.matches;
+      const times = [...new Set(base.map(m => m.t))].sort();
+
+      timeSel.innerHTML = `<option value="">Tüm Saatler</option>`;
+      times.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = `${t} TSİ`;
+        timeSel.appendChild(opt);
+      });
+      if (times.includes(prevTime)) timeSel.value = prevTime;
     }
 
     function renderChips() {
@@ -528,7 +729,7 @@
       if (!oddsList.length) {
         const s = document.createElement("span");
         s.style.cssText = "font-size:12px;color:var(--muted);";
-        s.textContent = "Henüz oran yok. Aşağıdan ekleyebilir veya 'Varsayılan (4 Oran)' tuşuna basabilirsin.";
+        s.textContent = "Henüz oran yok. Aşağıdaki kutuya Drive'daki oranlarını (ör. 6.06 ⭐ 8.75 ⭐ 5.75 ⭐ 3.22) yapıştırıp '+ Oran Ekle' tuşuna bas.";
         wrap.appendChild(s);
         return;
       }
@@ -566,11 +767,10 @@
     }
 
     function getFilteredMatches() {
-      const d = document.getElementById("dateFilter").value;
       const t = document.getElementById("timeFilter").value;
       const q = document.getElementById("searchInput").value.trim().toLocaleLowerCase("tr");
       return appData.matches.filter(m => {
-        if (d && m.d !== d) return false;
+        if (selectedDate && m.d !== selectedDate) return false;
         if (t && m.t !== t) return false;
         if (q) {
           const hay = `${m.h} ${m.a} ${m.c} ${m.l} ${m.o.toFixed(2)}`.toLocaleLowerCase("tr");
@@ -608,7 +808,7 @@
       const meta = document.createElement("div");
       meta.className = "meta";
       const league = [m.c, m.l].filter(Boolean).join(" / ");
-      meta.textContent = `${m.d.slice(0, 5)} ${m.t} TSİ` + (league ? ` · ${league}` : "");
+      meta.textContent = `${m.d.slice(0, 5)} ${getDayName(m.d)} ${m.t} TSİ` + (league ? ` · ${league}` : "");
       left.appendChild(meta);
 
       if (diffInfo && activeTargets.length) {
@@ -676,11 +876,11 @@
 
       if (currentTab === "matched") {
         if (!activeTargets.length) {
-          cont.innerHTML = `<div class="empty"><div class="empty-title">Önce hedef oran ekle</div><div class="empty-desc">Yukarıdan bir oran yazıp '+ Oran Ekle' diyebilirsin.</div></div>`;
+          cont.innerHTML = `<div class="empty"><div class="empty-title">Önce hedef oran ekle</div><div class="empty-desc">Yukarıdan oranlarını yazıp '+ Oran Ekle' diyebilirsin.</div></div>`;
         } else if (!matched.length) {
           const empty = document.createElement("div");
           empty.className = "empty";
-          empty.innerHTML = `<div class="empty-title">Bu oranlarla eşleşen maç bulunamadı</div><div class="empty-desc">En yakın 5 maç aşağıda listelendi. İstersen '± 0.05 Tolerans' seçebilirsin.</div>`;
+          empty.innerHTML = `<div class="empty-title">Seçili gün/saatte tam eşleşen maç bulunamadı</div><div class="empty-desc">En yakın 5 maç aşağıda listelendi. İstersen '± 0.05 Tolerans' seçebilirsin.</div>`;
           cont.appendChild(empty);
           closestPool.slice(0, 5).forEach(x => cont.appendChild(makeCard(x.m, activeTargets, false, x.info)));
         } else {
@@ -694,7 +894,7 @@
         }
       } else {
         if (!pool.length) {
-          cont.innerHTML = `<div class="empty"><div class="empty-title">Filtreye uygun maç yok</div><div class="empty-desc">Arama veya tarih/saat filtresini temizleyebilirsin.</div></div>`;
+          cont.innerHTML = `<div class="empty"><div class="empty-title">Filtreye uygun maç yok</div><div class="empty-desc">Arama veya gün/saat filtresini temizleyebilirsin.</div></div>`;
         } else {
           pool.forEach(m => {
             const info = findBestTarget(m.o, activeTargets);
@@ -713,27 +913,105 @@
       }
     }
 
-    async function loadBulletin(showToast = false) {
+    function openAppWithData(data) {
+      appData = data;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("snapshotInfo").textContent =
+        `Son güncelleme: ${appData.fetched_at} TSİ · ${appData.total_football} maç (${appData.open_count} İY 2.5 Üst açık)`;
+
+      const hasDefaults = Array.isArray(appData.default_odds) && appData.default_odds.length > 0;
+      document.getElementById("presetDefault").classList.toggle("hidden", !hasDefaults);
+
+      if (!oddsList.length) oddsList = loadOdds(appData.default_odds);
+      renderChips();
+      renderDayPills();
+      populateTimeFilter();
+      runMatch(false);
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById("loginError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    async function handleUnlock(password, remember, silent = false) {
+      const btn = document.getElementById("loginSubmitBtn");
+      const errEl = document.getElementById("loginError");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Şifre çözülüyor...";
+
+      try {
+        const decrypted = await fetchAndDecrypt(password);
+        activePassword = password;
+        if (remember) {
+          try { localStorage.setItem(PWD_LOCAL_KEY, password); } catch (_) {}
+        } else {
+          try { localStorage.removeItem(PWD_LOCAL_KEY); } catch (_) {}
+        }
+        try { sessionStorage.setItem(PWD_SESSION_KEY, password); } catch (_) {}
+        openAppWithData(decrypted);
+      } catch (err) {
+        try { localStorage.removeItem(PWD_LOCAL_KEY); } catch (_) {}
+        try { sessionStorage.removeItem(PWD_SESSION_KEY); } catch (_) {}
+        if (!silent) {
+          if (err.code === "NOT_READY") {
+            showLoginError("Şifreli veri henüz oluşturulmadı. GitHub'da SITE_PASSWORD ekleyip 'Bülten Verisini Güncelle' işini 1 kez çalıştır.");
+          } else if (err.code === "BAD_PASSWORD") {
+            showLoginError("Şifre hatalı. Lütfen tekrar dene.");
+          } else {
+            showLoginError("Veri yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.");
+          }
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Giriş Yap";
+      }
+    }
+
+    // Login events
+    document.getElementById("loginForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const pwd = document.getElementById("pwdInput").value.trim();
+      if (!pwd) return;
+      handleUnlock(pwd, document.getElementById("rememberChk").checked, false);
+    });
+
+    document.getElementById("togglePwdBtn").addEventListener("click", () => {
+      const inp = document.getElementById("pwdInput");
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      document.getElementById("togglePwdBtn").textContent = isPwd ? "Gizle" : "Göster";
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      activePassword = "";
+      appData = { fetched_at: "", total_football: 0, open_count: 0, default_odds: [], matches: [] };
+      try { localStorage.removeItem(PWD_LOCAL_KEY); } catch (_) {}
+      try { sessionStorage.removeItem(PWD_SESSION_KEY); } catch (_) {}
+      document.getElementById("pwdInput").value = "";
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", async () => {
+      if (!activePassword) return;
       const btn = document.getElementById("refreshBtn");
       btn.disabled = true;
-      btn.textContent = "Yükleniyor...";
+      btn.textContent = "Yenileniyor...";
       try {
-        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        appData = await res.json();
-        document.getElementById("snapshotInfo").textContent =
-          `Son güncelleme: ${appData.fetched_at} TSİ · ${appData.total_football} maç (${appData.open_count} İY 2.5 Üst açık)`;
-        populateFilters();
-        runMatch(false);
-        if (showToast) showBanner(`Bülten yenilendi (${appData.fetched_at} TSİ).`, true);
-      } catch (err) {
-        document.getElementById("snapshotInfo").textContent = "Veri yüklenemedi — birazdan tekrar dene.";
-        showBanner("Güncel data.json dosyası şu an yüklenemedi.", false);
+        const decrypted = await fetchAndDecrypt(activePassword);
+        openAppWithData(decrypted);
+        showBanner(`Bülten yenilendi (${decrypted.fetched_at} TSİ).`, true);
+      } catch (_) {
+        showBanner("Veriler şu an yenilenemedi. Birazdan tekrar dene.", false);
       } finally {
         btn.disabled = false;
         btn.textContent = "↻ Verileri Yenile";
       }
-    }
+    });
 
     function addOddsFromInput() {
       const input = document.getElementById("oddInput");
@@ -755,7 +1033,6 @@
       showBanner(added ? `${added} yeni oran eklendi.` : "Oran zaten listedeydi, aktif edildi.", true);
     }
 
-    document.getElementById("refreshBtn").addEventListener("click", () => loadBulletin(true));
     document.getElementById("addOddBtn").addEventListener("click", addOddsFromInput);
     document.getElementById("oddInput").addEventListener("keydown", e => {
       if (e.key === "Enter") { e.preventDefault(); addOddsFromInput(); }
@@ -763,11 +1040,7 @@
     document.getElementById("matchBtn").addEventListener("click", () => runMatch(true));
 
     document.getElementById("presetDefault").addEventListener("click", () => {
-      oddsList = DEFAULT_ODDS.map(v => ({ value: v, active: true }));
-      saveOdds(); renderChips(); runMatch(true);
-    });
-    document.getElementById("presetTest").addEventListener("click", () => {
-      oddsList = [{ value: 5.45, active: true }];
+      oddsList = (appData.default_odds || []).map(v => ({ value: Number(Number(v).toFixed(2)), active: true }));
       saveOdds(); renderChips(); runMatch(true);
     });
     document.getElementById("presetClear").addEventListener("click", () => {
@@ -777,7 +1050,7 @@
       runMatch(false);
     });
 
-    ["dateFilter", "timeFilter", "toleranceFilter"].forEach(id => {
+    ["timeFilter", "toleranceFilter"].forEach(id => {
       document.getElementById(id).addEventListener("change", () => runMatch(false));
     });
     document.getElementById("searchInput").addEventListener("input", () => runMatch(false));
@@ -802,15 +1075,19 @@
       }
       try {
         await navigator.clipboard.writeText(lines.join("\n"));
-        showBanner("Sonuç panoya kopyalandı! WhatsApp veya Telegram'a yapıştırabilirsin.", true);
+        showBanner("Sonuç panoya kopyalandı!", true);
       } catch (_) {
         showBanner("Kopyalama desteklenmedi, ekrandan seçip kopyalayabilirsin.", false);
       }
     });
 
-    oddsList = loadOdds();
-    renderChips();
-    loadBulletin(false);
+    // Auto-unlock if password is saved on this device
+    (function init() {
+      const saved = sessionStorage.getItem(PWD_SESSION_KEY) || localStorage.getItem(PWD_LOCAL_KEY);
+      if (saved) {
+        handleUnlock(saved, Boolean(localStorage.getItem(PWD_LOCAL_KEY)), true);
+      }
+    })();
   </script>
 </body>
 </html>

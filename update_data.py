@@ -1,23 +1,33 @@
 #!/usr/bin/env python3
 """
-Nesine tüm bülten API'sinden başlamamış futbol maçlarının standart İY 2.5 Üst
-oranlarını (Maçkolik / İddaa standart ile aynı) çekip data.json dosyasına yazar.
-Hiçbir gizli bilgi veya token gerektirmez.
+Nesine tüm bülten API'sinden başlamamış tüm futbol maçlarının standart İY 2.5 Üst
+oranlarını (Maçkolik / İddaa standart ile aynı) çeker ve SITE_PASSWORD ile
+AES-256-GCM + PBKDF2-SHA256 şifreleyerek data.enc.json dosyasına yazar.
+
+Açık (şifresiz) data.json kesinlikle üretilmez.
 """
 
-import argparse
+import base64
 import datetime as dt
 import json
+import os
+import re
 import sys
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+
 TSI = dt.timezone(dt.timedelta(hours=3))
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 NESINE_URL = "https://cdnbulten.nesine.com/api/bulten/getprebultenfull"
-OUT_PATH = Path(__file__).parent / "data.json"
+OUT_PATH = Path(__file__).parent / "data.enc.json"
+LEGACY_PLAIN_PATH = Path(__file__).parent / "data.json"
+KDF_ITERATIONS = 200_000
 
 
 def now_tsi() -> dt.datetime:
@@ -45,25 +55,6 @@ def http_get_json(url: str, timeout: int = 20, retries: int = 3) -> dict:
     raise last_err
 
 
-def wait_until_tsi(target_hhmm: str) -> None:
-    hh, mm = map(int, target_hhmm.split(":"))
-    now = now_tsi()
-    target = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-    if (target - now).total_seconds() <= 0:
-        return
-    while True:
-        remaining = (target - now_tsi()).total_seconds()
-        if remaining <= 0:
-            break
-        if remaining > 30:
-            time.sleep(min(20, remaining - 5))
-        elif remaining > 1:
-            time.sleep(0.5)
-        else:
-            time.sleep(remaining)
-            break
-
-
 def fetch_mackolik_leagues(dates: set[str]) -> dict[int, tuple[str, str]]:
     mapping: dict[int, tuple[str, str]] = {}
     for d in sorted(dates):
@@ -81,13 +72,49 @@ def fetch_mackolik_leagues(dates: set[str]) -> dict[int, tuple[str, str]]:
     return mapping
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--wait-until", default="", help="Örn: 17:57 (TSİ)")
-    args = parser.parse_args()
+def parse_default_odds(raw: str) -> list[float]:
+    cleaned = re.sub(r"(?i)(?:İY|IY|İLK\s+YARI|ILK\s+YARI)?\s*2[.,]5\s*(?:ÜST|UST|ALT)", "", raw or "")
+    out: list[float] = []
+    for m in re.findall(r"(?<!\d)(\d{1,3}[.,]\d{1,2})(?!\d)", cleaned):
+        val = round(float(m.replace(",", ".")), 2)
+        if val > 1.0 and val not in out:
+            out.append(val)
+    return out
 
-    if args.wait_until:
-        wait_until_tsi(args.wait_until)
+
+def encrypt_payload(payload_obj: dict, password: str) -> dict:
+    salt = os.urandom(16)
+    iv = os.urandom(12)
+    kdf = PBKDF2HMAC(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=salt,
+        iterations=KDF_ITERATIONS,
+    )
+    key = kdf.derive(password.encode("utf-8"))
+    plaintext = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ciphertext = AESGCM(key).encrypt(iv, plaintext, None)
+
+    return {
+        "v": 1,
+        "kdf": "PBKDF2-SHA256",
+        "iter": KDF_ITERATIONS,
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "iv": base64.b64encode(iv).decode("ascii"),
+        "ct": base64.b64encode(ciphertext).decode("ascii"),
+    }
+
+
+def main() -> int:
+    password = os.getenv("SITE_PASSWORD", "").strip()
+    if not password:
+        print(
+            "❌ HATA: SITE_PASSWORD ayarlanmamış! "
+            "GitHub Repo → Settings → Secrets and variables → Actions bölümünden "
+            "SITE_PASSWORD gizli anahtarını ekleyin.",
+            file=sys.stderr,
+        )
+        return 1
 
     data = http_get_json(NESINE_URL, timeout=25, retries=3)
     sg = data.get("sg", {})
@@ -151,14 +178,26 @@ def main() -> int:
     for m in open_matches:
         m.pop("esd", None)
 
+    default_odds = parse_default_odds(os.getenv("DEFAULT_ODDS", ""))
     payload = {
         "fetched_at": now_tsi().strftime("%d.%m.%Y %H:%M:%S"),
         "total_football": total_football,
         "open_count": len(open_matches),
+        "default_odds": default_odds,
         "matches": open_matches,
     }
-    OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    print(f"data.json güncellendi: {payload['fetched_at']} TSİ | {total_football} maç | {len(open_matches)} açık İY 2.5 Üst")
+
+    encrypted = encrypt_payload(payload, password)
+    OUT_PATH.write_text(json.dumps(encrypted, ensure_ascii=False), encoding="utf-8")
+
+    # Eski şifresiz dosya kalmışsa temizle
+    if LEGACY_PLAIN_PATH.exists():
+        LEGACY_PLAIN_PATH.unlink()
+
+    print(
+        f"🔒 data.enc.json AES-256-GCM ile güncellendi: "
+        f"{payload['fetched_at']} TSİ | {total_football} maç | {len(open_matches)} açık İY 2.5 Üst"
+    )
     return 0
 
 

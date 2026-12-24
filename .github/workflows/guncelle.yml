@@ -1,20 +1,18 @@
-name: Bülten Verisini Güncelle
+name: Bülten Verisini Güncelle (Şifreli)
 
 on:
   schedule:
-    # Her 30 dakikada bir site verisini (data.json) otomatik yeniler
+    # Her gün, her 30 dakikada bir tüm bülteni şifreli data.enc.json olarak yeniler
     - cron: '*/30 * * * *'
-    # Cumartesi 14:30 UTC (17:30 TSİ) uyanıp tam 17:57:00 TSİ'de taze çeker
-    - cron: '30 14 * * 6'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-json:
+  update-encrypted-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     steps:
       - name: Dosyaları al
         uses: actions/checkout@v4
@@ -24,24 +22,24 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Canlı veriyi çek
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          if [ "$SCHEDULE" = "30 14 * * 6" ]; then
-            python3 update_data.py --wait-until 17:57
-          else
-            python3 update_data.py
-          fi
+      - name: Şifreleme kütüphanesini kur
+        run: pip install --quiet cryptography
 
-      - name: data.json dosyasını kaydet
+      - name: Canlı veriyi çek ve AES-256-GCM ile şifrele
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          DEFAULT_ODDS: ${{ secrets.DEFAULT_ODDS }}
+        run: python3 update_data.py
+
+      - name: Şifreli data.enc.json dosyasını kaydet
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json
+          git rm -f --ignore-unmatch data.json
+          git add data.enc.json
           if git diff --cached --quiet; then
             echo "Değişiklik yok."
           else
-            git commit -m "Otomatik güncelleme: data.json"
+            git commit -m "Otomatik şifreli güncelleme: data.enc.json"
             git push
           fi

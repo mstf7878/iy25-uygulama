@@ -29,6 +29,7 @@ jobs:
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           DEFAULT_ODDS: ${{ secrets.DEFAULT_ODDS }}
+          DEFAULT_ODDS_45: ${{ secrets.DEFAULT_ODDS_45 }}
         run: python3 update_data.py
 
       - name: Şifreli data.enc.json dosyasını kaydet

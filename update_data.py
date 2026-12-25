@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Nesine tüm bülten API'sinden başlamamış tüm futbol maçlarının standart İY 2.5 Üst
-oranlarını (Maçkolik / İddaa standart ile aynı) çeker ve SITE_PASSWORD ile
-AES-256-GCM + PBKDF2-SHA256 şifreleyerek data.enc.json dosyasına yazar.
+Nesine tüm bülten API'sinden başlamamış tüm futbol maçlarının standart
+İY 2.5 Üst ve MS 4.5 Üst oranlarını (Maçkolik / İddaa standart ile aynı) çeker
+ve SITE_PASSWORD ile AES-256-GCM + PBKDF2-SHA256 şifreleyerek data.enc.json
+dosyasına yazar.
 
 Açık (şifresiz) data.json kesinlikle üretilmez.
 """
@@ -28,6 +29,12 @@ NESINE_URL = "https://cdnbulten.nesine.com/api/bulten/getprebultenfull"
 OUT_PATH = Path(__file__).parent / "data.enc.json"
 LEGACY_PLAIN_PATH = Path(__file__).parent / "data.json"
 KDF_ITERATIONS = 200_000
+
+# Standart (Kral Oran hariç) desteklenen pazarlar
+MARKETS = {
+    "iy25": {"mtid": 15, "sov": 2.5, "ms": 1, "n": 2},
+    "ms45": {"mtid": 155, "sov": 4.5, "ms": 1, "n": 2},
+}
 
 
 def now_tsi() -> dt.datetime:
@@ -73,13 +80,40 @@ def fetch_mackolik_leagues(dates: set[str]) -> dict[int, tuple[str, str]]:
 
 
 def parse_default_odds(raw: str) -> list[float]:
-    cleaned = re.sub(r"(?i)(?:İY|IY|İLK\s+YARI|ILK\s+YARI)?\s*2[.,]5\s*(?:ÜST|UST|ALT)", "", raw or "")
+    cleaned = re.sub(
+        r"(?i)(?:İY|IY|İLK\s+YARI|ILK\s+YARI|MS|MAÇ\s+SONUCU|MAC\s+SONUCU)?\s*\d+[.,]5\s*(?:ÜST|UST|ALT)",
+        "",
+        raw or "",
+    )
     out: list[float] = []
     for m in re.findall(r"(?<!\d)(\d{1,3}[.,]\d{1,2})(?!\d)", cleaned):
         val = round(float(m.replace(",", ".")), 2)
         if val > 1.0 and val not in out:
             out.append(val)
     return out
+
+
+def extract_market_odds(ev: dict) -> dict[str, float]:
+    found: dict[str, float] = {}
+    for mk in ev.get("MA", []):
+        mtid = mk.get("MTID")
+        ms = mk.get("MS")
+        try:
+            sov = float(mk.get("SOV") or 0)
+        except (TypeError, ValueError):
+            sov = 0.0
+
+        for key, spec in MARKETS.items():
+            if key in found:
+                continue
+            if mtid == spec["mtid"] and ms == spec["ms"] and abs(sov - spec["sov"]) < 1e-6:
+                for opt in mk.get("OCA", []):
+                    if opt.get("N") == spec["n"] and opt.get("O") is not None:
+                        found[key] = round(float(opt["O"]), 2)
+                        break
+        if len(found) == len(MARKETS):
+            break
+    return found
 
 
 def encrypt_payload(payload_obj: dict, password: str) -> dict:
@@ -134,17 +168,8 @@ def main() -> int:
             continue
         total_football += 1
 
-        iy25_odd = None
-        for mk in ev.get("MA", []):
-            if mk.get("MTID") == 15 and float(mk.get("SOV") or 0) == 2.5 and mk.get("MS") == 1:
-                for opt in mk.get("OCA", []):
-                    if opt.get("N") == 2 and opt.get("O") is not None:
-                        iy25_odd = round(float(opt["O"]), 2)
-                        break
-            if iy25_odd is not None:
-                break
-
-        if iy25_odd is None:
+        match_odds = extract_market_odds(ev)
+        if not match_odds:
             continue
 
         ev_date = str(ev.get("D", ""))
@@ -160,7 +185,7 @@ def main() -> int:
                 "a": str(ev.get("AN", "")),
                 "c": str(lc.get("CC", "")),
                 "l": str(lc.get("N", "")),
-                "o": iy25_odd,
+                "odds": match_odds,
             }
         )
 
@@ -178,12 +203,24 @@ def main() -> int:
     for m in open_matches:
         m.pop("esd", None)
 
-    default_odds = parse_default_odds(os.getenv("DEFAULT_ODDS", ""))
+    open_counts = {
+        key: sum(1 for m in open_matches if key in m["odds"])
+        for key in MARKETS
+    }
+    default_odds_iy25 = parse_default_odds(os.getenv("DEFAULT_ODDS", ""))
+    default_odds_ms45 = parse_default_odds(os.getenv("DEFAULT_ODDS_45", ""))
+
     payload = {
+        "v": 2,
         "fetched_at": now_tsi().strftime("%d.%m.%Y %H:%M:%S"),
         "total_football": total_football,
-        "open_count": len(open_matches),
-        "default_odds": default_odds,
+        "open_count": open_counts["iy25"],
+        "open_counts": open_counts,
+        "default_odds": default_odds_iy25,
+        "default_odds_by_market": {
+            "iy25": default_odds_iy25,
+            "ms45": default_odds_ms45,
+        },
         "matches": open_matches,
     }
 
@@ -196,7 +233,8 @@ def main() -> int:
 
     print(
         f"🔒 data.enc.json AES-256-GCM ile güncellendi: "
-        f"{payload['fetched_at']} TSİ | {total_football} maç | {len(open_matches)} açık İY 2.5 Üst"
+        f"{payload['fetched_at']} TSİ | {total_football} maç | "
+        f"İY 2.5 Üst: {open_counts['iy25']} | MS 4.5 Üst: {open_counts['ms45']}"
     )
     return 0
 

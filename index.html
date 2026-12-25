@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#16a34a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="İY 2.5 Oran" />
-  <title>İY 2.5 Üst Oran Eşleştirici</title>
+  <meta name="apple-mobile-web-app-title" content="Oran Takip" />
+  <title>Oran Eşleştirici · İY 2.5 & MS 4.5 Üst</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <style>
@@ -203,6 +203,65 @@
     }
     .btn-primary:hover { background: var(--primary-hover); opacity: 1; }
     .btn-ghost { background: transparent; color: var(--muted); }
+
+    /* Top Market Switcher */
+    .market-switcher {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .market-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+    .market-tab:hover { color: var(--text); background: var(--card-muted); }
+    .market-tab:active { transform: scale(0.99); }
+    .market-tab.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+    .market-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: var(--card-muted);
+      color: var(--muted);
+    }
+    .market-badge.has-hits {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+    .market-tab.active .market-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--primary-text);
+      border: 0;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -443,8 +502,8 @@
     <div class="login-card">
       <div class="login-logo">🔒</div>
       <div class="login-head">
-        <h1>İY 2.5 Üst Takip</h1>
-        <p>Kişisel giriş ekranı — veriler AES-256-GCM ile şifrelidir.</p>
+        <h1>Oran Eşleştirici</h1>
+        <p>İY 2.5 Üst &amp; MS 4.5 Üst — veriler AES-256-GCM ile şifrelidir.</p>
       </div>
       <form id="loginForm" class="login-form">
         <div>
@@ -471,7 +530,7 @@
   <div id="appView" class="container hidden">
     <header>
       <div>
-        <h1 class="app-title"><span>⚽</span><span>İY 2.5 Üst Oran Eşleştirici</span></h1>
+        <h1 class="app-title"><span>⚽</span><span>Oran Eşleştirici</span></h1>
         <p id="snapshotInfo" class="subtitle"></p>
       </div>
       <div class="btn-row">
@@ -480,11 +539,23 @@
       </div>
     </header>
 
+    <!-- MARKET SWITCHER TABS -->
+    <nav class="market-switcher" aria-label="Pazar seçimi" role="tablist">
+      <button type="button" class="market-tab active" data-market="iy25" role="tab" aria-selected="true">
+        <span>İY 2.5 Üst</span>
+        <span id="marketBadge_iy25" class="market-badge">0</span>
+      </button>
+      <button type="button" class="market-tab" data-market="ms45" role="tab" aria-selected="false">
+        <span>MS 4.5 Üst</span>
+        <span id="marketBadge_ms45" class="market-badge">0</span>
+      </button>
+    </nav>
+
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">Hedef Oranların</h2>
-          <p class="card-desc">Eklediğin oranlar bu cihazda kayıtlı kalır. Etikete dokunup açıp kapatabilirsin.</p>
+          <h2 id="oddsCardTitle" class="card-title">Hedef Oranların · İY 2.5 Üst</h2>
+          <p class="card-desc">Her sekmenin oranları bu cihazda ayrı kayıtlı kalır. Etikete dokunup açıp kapatabilirsin.</p>
         </div>
         <div class="btn-row">
           <button type="button" id="presetDefault" class="btn btn-sm hidden">Kayıtlı Oranlarım</button>
@@ -496,7 +567,7 @@
 
       <div class="input-row">
         <input id="oddInput" class="input" type="text" inputmode="decimal"
-               placeholder="Oran ekle veya yapıştır (ör. 6.06 ⭐ 8.75 ⭐ 5.75 ⭐ 3.22)" />
+               placeholder="İY 2.5 Üst oranı ekle veya yapıştır (ör. 3.40, 5.80)" />
         <button type="button" id="addOddBtn" class="btn">+ Oran Ekle</button>
         <button type="button" id="matchBtn" class="btn btn-primary">Maçları Eşleştir</button>
       </div>
@@ -527,7 +598,7 @@
         <div id="kpiMatched" class="kpi-val green">0</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Açık İY 2.5 Üst</div>
+        <div id="kpiOpenLabel" class="kpi-label">Açık İY 2.5 Üst</div>
         <div id="kpiOpen" class="kpi-val">0</div>
       </div>
       <div class="kpi">
@@ -550,22 +621,98 @@
     <main id="resultsContainer" class="list"></main>
 
     <footer>
-      <strong>Bilgi:</strong> Standart <strong>Maçkolik / Nesine / İddaa</strong> İY 2.5 Üst oranları kullanılır (Kral Oran hariç).
+      <strong>Bilgi:</strong> Standart <strong>Maçkolik / Nesine / İddaa</strong> İY 2.5 Üst ve MS 4.5 Üst oranları kullanılır (Kral Oran hariç).
       Tüm günler ve saatler her <strong>30 dakikada bir</strong> şifreli olarak otomatik güncellenir.
     </footer>
   </div>
 
   <script>
-    const ODDS_STORAGE_KEY = "iy25_app_odds_v2";
+    const MARKETS = {
+      iy25: {
+        key: "iy25",
+        label: "İY 2.5 Üst",
+        reportTitle: "İY 2.5 ÜST",
+        storageKey: "iy25_app_odds_v2",
+        placeholder: "İY 2.5 Üst oranı ekle veya yapıştır (ör. 3.40, 5.80)",
+        emptyHint: "Henüz hedef oran yok. Aşağıdaki kutuya oranlarını yazıp '+ Oran Ekle' tuşuna bas.",
+      },
+      ms45: {
+        key: "ms45",
+        label: "MS 4.5 Üst",
+        reportTitle: "MS 4.5 ÜST",
+        storageKey: "ms45_app_odds_v1",
+        placeholder: "MS 4.5 Üst oranı ekle veya yapıştır (ör. 4.10, 5.20)",
+        emptyHint: "Henüz hedef oran yok. Aşağıdaki kutudan oran ekleyebilir veya GitHub Secrets tanımlıysa 'Verileri Yenile'ye basabilirsin.",
+      },
+    };
+    const MARKET_KEYS = Object.keys(MARKETS);
+    const ACTIVE_MARKET_KEY = "oran_takip_active_market_v1";
     const PWD_LOCAL_KEY = "iy25_saved_pwd_v1";
     const PWD_SESSION_KEY = "iy25_session_pwd_v1";
 
     let activePassword = "";
-    let appData = { fetched_at: "", total_football: 0, open_count: 0, default_odds: [], matches: [] };
-    let oddsList = [];
+    let appData = {
+      fetched_at: "",
+      total_football: 0,
+      open_count: 0,
+      open_counts: { iy25: 0, ms45: 0 },
+      default_odds: [],
+      default_odds_by_market: { iy25: [], ms45: [] },
+      matches: [],
+    };
+    let activeMarket = "iy25";
+    let oddsByMarket = { iy25: [], ms45: [] };
     let selectedDate = "";
     let currentTab = "matched";
     let lastMatched = [];
+
+    function getSavedActiveMarket() {
+      try {
+        const saved = localStorage.getItem(ACTIVE_MARKET_KEY);
+        if (saved && MARKETS[saved]) return saved;
+      } catch (_) {}
+      return "iy25";
+    }
+
+    function getCurrentOddsList() {
+      return oddsByMarket[activeMarket] || [];
+    }
+
+    function setCurrentOddsList(list) {
+      oddsByMarket[activeMarket] = list;
+    }
+
+    function getMatchOdd(m, marketKey) {
+      if (m && m.odds && typeof m.odds[marketKey] === "number") {
+        return m.odds[marketKey];
+      }
+      if (marketKey === "iy25" && typeof m.o === "number") {
+        return m.o;
+      }
+      return null;
+    }
+
+    function getMarketMatches(marketKey) {
+      const out = [];
+      for (const m of appData.matches || []) {
+        const o = getMatchOdd(m, marketKey);
+        if (o !== null) out.push({ ...m, o });
+      }
+      return out;
+    }
+
+    function getDefaultOddsForMarket(marketKey) {
+      if (
+        appData.default_odds_by_market &&
+        Array.isArray(appData.default_odds_by_market[marketKey])
+      ) {
+        return appData.default_odds_by_market[marketKey];
+      }
+      if (marketKey === "iy25" && Array.isArray(appData.default_odds)) {
+        return appData.default_odds;
+      }
+      return [];
+    }
 
     // --- Crypto helpers (AES-256-GCM + PBKDF2-SHA256) ---
     function b64ToBytes(b64) {
@@ -624,12 +771,13 @@
     }
 
     // --- Odds storage & parsing ---
-    function loadOdds(defaultFromData) {
+    function loadOddsForMarket(marketKey, defaultFromData) {
+      const storageKey = MARKETS[marketKey].storageKey;
       try {
-        const saved = localStorage.getItem(ODDS_STORAGE_KEY);
-        if (saved) {
+        const saved = localStorage.getItem(storageKey);
+        if (saved !== null) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       } catch (_) {}
       if (Array.isArray(defaultFromData) && defaultFromData.length) {
@@ -638,12 +786,18 @@
       return [];
     }
 
-    function saveOdds() {
-      try { localStorage.setItem(ODDS_STORAGE_KEY, JSON.stringify(oddsList)); } catch (_) {}
+    function saveOddsForMarket(marketKey) {
+      const storageKey = MARKETS[marketKey].storageKey;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(oddsByMarket[marketKey] || []));
+      } catch (_) {}
     }
 
     function parseOdds(text) {
-      const cleaned = String(text || "").replace(/(?:İY|IY|İLK\s+YARI|ILK\s+YARI)?\s*2[.,]5\s*(?:ÜST|UST|ALT)/gi, "");
+      const cleaned = String(text || "").replace(
+        /(?:İY|IY|İLK\s+YARI|ILK\s+YARI|MS|MAÇ\s+SONUCU|MAC\s+SONUCU)?\s*\d+[.,]5\s*(?:ÜST|UST|ALT)/gi,
+        ""
+      );
       const found = [];
       const regex = /(?<!\d)(\d{1,3}[.,]\d{1,2})(?!\d)/g;
       let m;
@@ -670,12 +824,32 @@
       el.className = "banner show " + (ok ? "ok" : "warn");
     }
 
+    function clearBanner() {
+      document.getElementById("statusMsg").className = "banner";
+    }
+
+    function syncMarketChrome() {
+      const spec = MARKETS[activeMarket];
+      document.querySelectorAll(".market-tab").forEach(btn => {
+        const isActive = btn.dataset.market === activeMarket;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+      document.getElementById("oddsCardTitle").textContent = `Hedef Oranların · ${spec.label}`;
+      document.getElementById("oddInput").placeholder = spec.placeholder;
+      document.getElementById("kpiOpenLabel").textContent = `Açık ${spec.label}`;
+
+      const hasDefaults = getDefaultOddsForMarket(activeMarket).length > 0;
+      document.getElementById("presetDefault").classList.toggle("hidden", !hasDefaults);
+    }
+
     function renderDayPills() {
       const wrap = document.getElementById("dayPills");
       wrap.innerHTML = "";
 
+      const marketMatches = getMarketMatches(activeMarket);
       const counts = {};
-      appData.matches.forEach(m => { counts[m.d] = (counts[m.d] || 0) + 1; });
+      marketMatches.forEach(m => { counts[m.d] = (counts[m.d] || 0) + 1; });
       const dates = Object.keys(counts);
 
       if (selectedDate && !dates.includes(selectedDate)) selectedDate = "";
@@ -683,7 +857,7 @@
       const allBtn = document.createElement("button");
       allBtn.type = "button";
       allBtn.className = "day-pill" + (selectedDate === "" ? " active" : "");
-      allBtn.textContent = `Tüm Günler (${appData.matches.length})`;
+      allBtn.textContent = `Tüm Günler (${marketMatches.length})`;
       allBtn.onclick = () => {
         selectedDate = "";
         renderDayPills();
@@ -710,7 +884,8 @@
     function populateTimeFilter() {
       const timeSel = document.getElementById("timeFilter");
       const prevTime = timeSel.value;
-      const base = selectedDate ? appData.matches.filter(m => m.d === selectedDate) : appData.matches;
+      const marketMatches = getMarketMatches(activeMarket);
+      const base = selectedDate ? marketMatches.filter(m => m.d === selectedDate) : marketMatches;
       const times = [...new Set(base.map(m => m.t))].sort();
 
       timeSel.innerHTML = `<option value="">Tüm Saatler</option>`;
@@ -726,14 +901,15 @@
     function renderChips() {
       const wrap = document.getElementById("oddsChips");
       wrap.innerHTML = "";
-      if (!oddsList.length) {
+      const list = getCurrentOddsList();
+      if (!list.length) {
         const s = document.createElement("span");
         s.style.cssText = "font-size:12px;color:var(--muted);";
-        s.textContent = "Henüz oran yok. Aşağıdaki kutuya Drive'daki oranlarını (ör. 6.06 ⭐ 8.75 ⭐ 5.75 ⭐ 3.22) yapıştırıp '+ Oran Ekle' tuşuna bas.";
+        s.textContent = MARKETS[activeMarket].emptyHint;
         wrap.appendChild(s);
         return;
       }
-      oddsList.forEach((item, idx) => {
+      list.forEach((item, idx) => {
         const chip = document.createElement("div");
         chip.className = "chip" + (item.active ? "" : " inactive");
 
@@ -742,8 +918,8 @@
         tog.textContent = item.value.toFixed(2);
         tog.title = item.active ? "Pasif yap" : "Aktif yap";
         tog.onclick = () => {
-          oddsList[idx].active = !oddsList[idx].active;
-          saveOdds();
+          list[idx].active = !list[idx].active;
+          saveOddsForMarket(activeMarket);
           renderChips();
           runMatch(false);
         };
@@ -754,8 +930,8 @@
         del.textContent = "✕";
         del.title = "Sil";
         del.onclick = () => {
-          oddsList.splice(idx, 1);
-          saveOdds();
+          list.splice(idx, 1);
+          saveOddsForMarket(activeMarket);
           renderChips();
           runMatch(false);
         };
@@ -766,10 +942,10 @@
       });
     }
 
-    function getFilteredMatches() {
+    function getFilteredMatchesForMarket(marketKey) {
       const t = document.getElementById("timeFilter").value;
       const q = document.getElementById("searchInput").value.trim().toLocaleLowerCase("tr");
-      return appData.matches.filter(m => {
+      return getMarketMatches(marketKey).filter(m => {
         if (selectedDate && m.d !== selectedDate) return false;
         if (t && m.t !== t) return false;
         if (q) {
@@ -793,7 +969,25 @@
       return { target: best, diff: Math.round(bestDiff * 100) / 100 };
     }
 
-    function makeCard(m, activeTargets, isHit, diffInfo) {
+    function updateMarketBadges() {
+      const tolerance = parseFloat(document.getElementById("toleranceFilter").value) || 0;
+      for (const key of MARKET_KEYS) {
+        const badge = document.getElementById(`marketBadge_${key}`);
+        if (!badge) continue;
+        const targets = (oddsByMarket[key] || []).filter(x => x.active).map(x => x.value);
+        let hits = 0;
+        if (targets.length) {
+          const pool = getFilteredMatchesForMarket(key);
+          for (const m of pool) {
+            if (findBestTarget(m.o, targets).diff <= tolerance + 1e-9) hits++;
+          }
+        }
+        badge.textContent = String(hits);
+        badge.classList.toggle("has-hits", hits > 0);
+      }
+    }
+
+    function makeCard(m, activeTargets, isHit, diffInfo, marketLabel) {
       const card = document.createElement("div");
       card.className = "match-card" + (isHit ? " hit" : "");
 
@@ -830,7 +1024,7 @@
 
       const sub = document.createElement("div");
       sub.className = "odd-sub";
-      sub.textContent = "İY 2.5 Üst";
+      sub.textContent = marketLabel;
       right.appendChild(sub);
 
       card.appendChild(left);
@@ -847,9 +1041,10 @@
     function runMatch(fromButton = false) {
       if (fromButton) currentTab = "matched";
 
-      const activeTargets = oddsList.filter(x => x.active).map(x => x.value);
+      const spec = MARKETS[activeMarket];
+      const activeTargets = getCurrentOddsList().filter(x => x.active).map(x => x.value);
       const tolerance = parseFloat(document.getElementById("toleranceFilter").value) || 0;
-      const pool = getFilteredMatches();
+      const pool = getFilteredMatchesForMarket(activeMarket);
 
       const matched = [];
       const closestPool = [];
@@ -870,27 +1065,28 @@
       document.getElementById("tabCountMatched").textContent = String(matched.length);
       document.getElementById("tabCountAll").textContent = String(pool.length);
       updateTabs();
+      updateMarketBadges();
 
       const cont = document.getElementById("resultsContainer");
       cont.innerHTML = "";
 
       if (currentTab === "matched") {
         if (!activeTargets.length) {
-          cont.innerHTML = `<div class="empty"><div class="empty-title">Önce hedef oran ekle</div><div class="empty-desc">Yukarıdan oranlarını yazıp '+ Oran Ekle' diyebilirsin.</div></div>`;
+          cont.innerHTML = `<div class="empty"><div class="empty-title">Önce ${spec.label} hedef oranı ekle</div><div class="empty-desc">Yukarıdan oranlarını yazıp '+ Oran Ekle' diyebilirsin.</div></div>`;
         } else if (!matched.length) {
           const empty = document.createElement("div");
           empty.className = "empty";
           empty.innerHTML = `<div class="empty-title">Seçili gün/saatte tam eşleşen maç bulunamadı</div><div class="empty-desc">En yakın 5 maç aşağıda listelendi. İstersen '± 0.05 Tolerans' seçebilirsin.</div>`;
           cont.appendChild(empty);
-          closestPool.slice(0, 5).forEach(x => cont.appendChild(makeCard(x.m, activeTargets, false, x.info)));
+          closestPool.slice(0, 5).forEach(x => cont.appendChild(makeCard(x.m, activeTargets, false, x.info, spec.label)));
         } else {
-          matched.forEach(x => cont.appendChild(makeCard(x.m, activeTargets, true, x.info)));
+          matched.forEach(x => cont.appendChild(makeCard(x.m, activeTargets, true, x.info, spec.label)));
         }
       } else if (currentTab === "closest") {
         if (!activeTargets.length) {
           cont.innerHTML = `<div class="empty"><div class="empty-title">Hedef oran gerekli</div><div class="empty-desc">En yakın maçları görmek için en az bir oran aktif olmalı.</div></div>`;
         } else {
-          closestPool.slice(0, 12).forEach(x => cont.appendChild(makeCard(x.m, activeTargets, x.info.diff <= tolerance + 1e-9, x.info)));
+          closestPool.slice(0, 12).forEach(x => cont.appendChild(makeCard(x.m, activeTargets, x.info.diff <= tolerance + 1e-9, x.info, spec.label)));
         }
       } else {
         if (!pool.length) {
@@ -899,31 +1095,50 @@
           pool.forEach(m => {
             const info = findBestTarget(m.o, activeTargets);
             const isHit = activeTargets.length > 0 && info.diff <= tolerance + 1e-9;
-            cont.appendChild(makeCard(m, activeTargets, isHit, activeTargets.length ? info : null));
+            cont.appendChild(makeCard(m, activeTargets, isHit, activeTargets.length ? info : null, spec.label));
           });
         }
       }
 
       if (fromButton) {
         if (matched.length) {
-          showBanner(`Tarama tamamlandı: ${pool.length} maçta ${matched.length} eşleşen maç bulundu!`, true);
+          showBanner(`${spec.label} taraması tamamlandı: ${pool.length} maçta ${matched.length} eşleşen maç bulundu!`, true);
         } else {
-          showBanner(`Tarama tamamlandı: ${pool.length} maçta tam eşleşme yok, en yakın maçlar aşağıda.`, false);
+          showBanner(`${spec.label} taraması tamamlandı: ${pool.length} maçta tam eşleşme yok, en yakın maçlar aşağıda.`, false);
         }
       }
+    }
+
+    function switchMarket(marketKey) {
+      if (!MARKETS[marketKey] || marketKey === activeMarket) return;
+      activeMarket = marketKey;
+      try { localStorage.setItem(ACTIVE_MARKET_KEY, activeMarket); } catch (_) {}
+      clearBanner();
+      syncMarketChrome();
+      renderChips();
+      renderDayPills();
+      populateTimeFilter();
+      runMatch(false);
     }
 
     function openAppWithData(data) {
       appData = data;
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
+
+      const c25 = getMarketMatches("iy25").length;
+      const c45 = getMarketMatches("ms45").length;
       document.getElementById("snapshotInfo").textContent =
-        `Son güncelleme: ${appData.fetched_at} TSİ · ${appData.total_football} maç (${appData.open_count} İY 2.5 Üst açık)`;
+        `Son güncelleme: ${appData.fetched_at} TSİ · ${appData.total_football} maç (İY 2.5: ${c25} · MS 4.5: ${c45})`;
 
-      const hasDefaults = Array.isArray(appData.default_odds) && appData.default_odds.length > 0;
-      document.getElementById("presetDefault").classList.toggle("hidden", !hasDefaults);
+      for (const key of MARKET_KEYS) {
+        const defaults = getDefaultOddsForMarket(key);
+        if (!oddsByMarket[key] || !oddsByMarket[key].length) {
+          oddsByMarket[key] = loadOddsForMarket(key, defaults);
+        }
+      }
 
-      if (!oddsList.length) oddsList = loadOdds(appData.default_odds);
+      syncMarketChrome();
       renderChips();
       renderDayPills();
       populateTimeFilter();
@@ -988,7 +1203,16 @@
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
       activePassword = "";
-      appData = { fetched_at: "", total_football: 0, open_count: 0, default_odds: [], matches: [] };
+      appData = {
+        fetched_at: "",
+        total_football: 0,
+        open_count: 0,
+        open_counts: { iy25: 0, ms45: 0 },
+        default_odds: [],
+        default_odds_by_market: { iy25: [], ms45: [] },
+        matches: [],
+      };
+      oddsByMarket = { iy25: [], ms45: [] };
       try { localStorage.removeItem(PWD_LOCAL_KEY); } catch (_) {}
       try { sessionStorage.removeItem(PWD_SESSION_KEY); } catch (_) {}
       document.getElementById("pwdInput").value = "";
@@ -1013,21 +1237,27 @@
       }
     });
 
+    document.querySelectorAll(".market-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchMarket(btn.dataset.market));
+    });
+
     function addOddsFromInput() {
       const input = document.getElementById("oddInput");
       const vals = parseOdds(input.value);
       if (!vals.length) {
-        showBanner("Geçerli bir oran yaz (ör. 5.45 veya 6,06).", false);
+        showBanner("Geçerli bir oran yaz (ör. 4.10 veya 5,45).", false);
         return;
       }
+      const list = getCurrentOddsList();
       let added = 0;
       vals.forEach(v => {
-        const ex = oddsList.find(i => i.value === v);
+        const ex = list.find(i => i.value === v);
         if (ex) ex.active = true;
-        else { oddsList.push({ value: v, active: true }); added++; }
+        else { list.push({ value: v, active: true }); added++; }
       });
+      setCurrentOddsList(list);
       input.value = "";
-      saveOdds();
+      saveOddsForMarket(activeMarket);
       renderChips();
       runMatch(false);
       showBanner(added ? `${added} yeni oran eklendi.` : "Oran zaten listedeydi, aktif edildi.", true);
@@ -1040,13 +1270,17 @@
     document.getElementById("matchBtn").addEventListener("click", () => runMatch(true));
 
     document.getElementById("presetDefault").addEventListener("click", () => {
-      oddsList = (appData.default_odds || []).map(v => ({ value: Number(Number(v).toFixed(2)), active: true }));
-      saveOdds(); renderChips(); runMatch(true);
+      const defaults = getDefaultOddsForMarket(activeMarket);
+      setCurrentOddsList(defaults.map(v => ({ value: Number(Number(v).toFixed(2)), active: true })));
+      saveOddsForMarket(activeMarket);
+      renderChips();
+      runMatch(true);
     });
     document.getElementById("presetClear").addEventListener("click", () => {
-      oddsList = [];
-      saveOdds(); renderChips();
-      document.getElementById("statusMsg").className = "banner";
+      setCurrentOddsList([]);
+      saveOddsForMarket(activeMarket);
+      renderChips();
+      clearBanner();
       runMatch(false);
     });
 
@@ -1059,9 +1293,10 @@
     });
 
     document.getElementById("copyBtn").addEventListener("click", async () => {
-      const targets = oddsList.filter(x => x.active).map(x => x.value.toFixed(2)).join(", ");
+      const spec = MARKETS[activeMarket];
+      const targets = getCurrentOddsList().filter(x => x.active).map(x => x.value.toFixed(2)).join(", ");
       const lines = [
-        `⚽ İY 2.5 ÜST Eşleşme Raporu (${appData.fetched_at} TSİ)`,
+        `⚽ ${spec.reportTitle} Eşleşme Raporu (${appData.fetched_at} TSİ)`,
         `🎯 Oranlar: ${targets || "-"}`,
         "",
       ];
@@ -1083,6 +1318,8 @@
 
     // Auto-unlock if password is saved on this device
     (function init() {
+      activeMarket = getSavedActiveMarket();
+      syncMarketChrome();
       const saved = sessionStorage.getItem(PWD_SESSION_KEY) || localStorage.getItem(PWD_LOCAL_KEY);
       if (saved) {
         handleUnlock(saved, Boolean(localStorage.getItem(PWD_LOCAL_KEY)), true);

@@ -1,7 +1,7 @@
 {
-  "name": "İY 2.5 Üst Oran Eşleştirici",
-  "short_name": "İY 2.5 Oran",
-  "description": "Tüm bültendeki İY 2.5 Üst oranlarını kendi oranlarınla tek tuşla eşleştir.",
+  "name": "Oran Eşleştirici (İY 2.5 & MS 4.5)",
+  "short_name": "Oran Takip",
+  "description": "Tüm bültendeki İY 2.5 Üst ve MS 4.5 Üst oranlarını kendi oranlarınla tek tuşla eşleştir.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f172a",
